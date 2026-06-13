@@ -252,6 +252,7 @@ HIDDEN_MODELS: Dict[str, str] = {
 MODEL_ALIASES: Dict[str, str] = {
     "auto-kiro": "auto",  # Default alias to avoid Cursor's "auto" model conflict
     # Cursor-compatible aliases (kiro/ prefix to avoid built-in name conflicts)
+    "kiro/claude-opus-4.8": "claude-opus-4.8",
     "kiro/claude-opus-4.7": "claude-opus-4.7",
     "kiro/claude-opus-4.6": "claude-opus-4.6",
     "kiro/claude-opus-4.5": "claude-opus-4.5",
@@ -293,6 +294,7 @@ FALLBACK_MODELS: List[Dict[str, str]] = [
     {"modelId": "claude-opus-4.5"},
     {"modelId": "claude-opus-4.6"},
     {"modelId": "claude-opus-4.7"},
+    {"modelId": "claude-opus-4.8"},
     {"modelId": "deepseek-3.2"},
     {"modelId": "glm-5"},
     {"modelId": "minimax-m2.1"},
