@@ -446,7 +446,30 @@ _FAKE_REASONING_RAW: str = os.getenv("FAKE_REASONING", "").lower()
 # Default is True - if env var is not set or empty, enable fake reasoning
 FAKE_REASONING_ENABLED: bool = _FAKE_REASONING_RAW not in ("false", "0", "no", "disabled", "off")
 
-# Maximum thinking length in tokens (default budget when client doesn't specify).
+# Default reasoning effort level applied when the client doesn't specify one
+# (e.g., Cursor custom models don't send reasoning_effort).
+#
+# Maps to a fixed thinking token budget:
+#   low    →  2,000 tokens   (fast, concise)
+#   medium →  8,000 tokens   (balanced)
+#   high   → 32,000 tokens   (thorough analysis)
+#   xhigh  → 64,000 tokens   (extended reasoning)
+#   max    → 128,000 tokens  (maximum depth — matches Kiro IDE "Max" effort)
+#
+# When not set, falls back to FAKE_REASONING_MAX_TOKENS (4000).
+# Set this in Render env vars: DEFAULT_EFFORT=max
+_DEFAULT_EFFORT_RAW: str = os.getenv("DEFAULT_EFFORT", "").lower().strip()
+EFFORT_BUDGET_MAP: Dict[str, int] = {
+    "low": 2000,
+    "medium": 8000,
+    "high": 32000,
+    "xhigh": 64000,
+    "max": 128000,
+}
+DEFAULT_EFFORT: Optional[str] = _DEFAULT_EFFORT_RAW if _DEFAULT_EFFORT_RAW in EFFORT_BUDGET_MAP else None
+
+# Maximum thinking length in tokens (default budget when client doesn't specify
+# AND DEFAULT_EFFORT is not set).
 # This value is injected into the request as <max_thinking_length>{value}</max_thinking_length>
 # Higher values allow for more detailed reasoning but increase response time and token usage.
 # Default: 4000 tokens
@@ -458,13 +481,19 @@ FAKE_REASONING_MAX_TOKENS: int = int(os.getenv("FAKE_REASONING_MAX_TOKENS", "400
 # Large budgets can cause the model to spend ALL output tokens on reasoning with NOTHING
 # left for actual content. This cap prevents that.
 #
-# Default: 10000 tokens (2.5x default budget of 4000)
-# - Allows deeper reasoning than default
-# - Prevents excessive token consumption
-# - Still leaves room for actual response
+# When DEFAULT_EFFORT is set, the cap auto-adjusts to at least match the effort budget
+# so the effort level isn't silently clamped. You can still override with an explicit value.
 #
-# Set to 0 to disable capping (not recommended for production).
-FAKE_REASONING_BUDGET_CAP: int = int(os.getenv("FAKE_REASONING_BUDGET_CAP", "10000"))
+# Default: 10000 tokens (2.5x default budget of 4000)
+# Set to 0 to disable capping.
+_BUDGET_CAP_RAW: str = os.getenv("FAKE_REASONING_BUDGET_CAP", "")
+if _BUDGET_CAP_RAW:
+    FAKE_REASONING_BUDGET_CAP: int = int(_BUDGET_CAP_RAW)
+elif DEFAULT_EFFORT:
+    # Auto-adjust cap to match effort budget so it's not silently clamped
+    FAKE_REASONING_BUDGET_CAP: int = EFFORT_BUDGET_MAP[DEFAULT_EFFORT]
+else:
+    FAKE_REASONING_BUDGET_CAP: int = 10000
 
 # How to handle the thinking block in responses:
 # - "as_reasoning_content": Extract to reasoning_content field (OpenAI-compatible, recommended)

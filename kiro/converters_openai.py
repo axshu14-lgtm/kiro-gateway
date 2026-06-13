@@ -33,7 +33,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from loguru import logger
 
-from kiro.config import HIDDEN_MODELS, MODEL_ALIASES
+from kiro.config import HIDDEN_MODELS, MODEL_ALIASES, DEFAULT_EFFORT, EFFORT_BUDGET_MAP
 from kiro.model_resolver import get_model_id_for_kiro
 from kiro.models_openai import ChatMessage, ChatCompletionRequest, Tool
 
@@ -361,7 +361,14 @@ def extract_thinking_config_from_openai(request: ChatCompletionRequest) -> Think
         ThinkingConfig(enabled=True, budget_tokens=3276)  # 80% of 4096
     """
     if not request.reasoning_effort:
-        # No reasoning_effort specified → use defaults
+        # No reasoning_effort specified — apply DEFAULT_EFFORT if configured
+        if DEFAULT_EFFORT:
+            budget = EFFORT_BUDGET_MAP[DEFAULT_EFFORT]
+            logger.debug(
+                f"No reasoning_effort from client, applying DEFAULT_EFFORT='{DEFAULT_EFFORT}' "
+                f"(budget={budget})"
+            )
+            return ThinkingConfig(enabled=True, budget_tokens=budget)
         return ThinkingConfig(enabled=True, budget_tokens=None)
     
     if request.reasoning_effort == "none":
