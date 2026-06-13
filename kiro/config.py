@@ -245,9 +245,20 @@ HIDDEN_MODELS: Dict[str, str] = {
 #       "gpt-5": "claude-sonnet-4.5"
 #   }
 #
-# Default: {"auto-kiro": "auto"} to avoid Cursor IDE conflict
+# Default: includes "auto-kiro" and "kiro/*" aliases for Cursor IDE compatibility.
+# Cursor refuses to add models whose names match its built-in model list
+# (e.g., "claude-opus-4.7"). The "kiro/" prefix creates unique names that
+# Cursor treats as custom models, while the gateway resolves them to real IDs.
 MODEL_ALIASES: Dict[str, str] = {
     "auto-kiro": "auto",  # Default alias to avoid Cursor's "auto" model conflict
+    # Cursor-compatible aliases (kiro/ prefix to avoid built-in name conflicts)
+    "kiro/claude-opus-4.7": "claude-opus-4.7",
+    "kiro/claude-opus-4.6": "claude-opus-4.6",
+    "kiro/claude-opus-4.5": "claude-opus-4.5",
+    "kiro/claude-sonnet-4.6": "claude-sonnet-4.6",
+    "kiro/claude-sonnet-4.5": "claude-sonnet-4.5",
+    "kiro/claude-sonnet-4": "claude-sonnet-4",
+    "kiro/claude-haiku-4.5": "claude-haiku-4.5",
 }
 
 # Models to hide from /v1/models endpoint.
