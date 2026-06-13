@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional
 
 from loguru import logger
 
-from kiro.config import HIDDEN_MODELS, MODEL_ALIASES
+from kiro.config import HIDDEN_MODELS, MODEL_ALIASES, DEFAULT_EFFORT, EFFORT_BUDGET_MAP
 from kiro.model_resolver import get_model_id_for_kiro
 from kiro.models_anthropic import (
     AnthropicMessagesRequest,
@@ -402,7 +402,14 @@ def extract_thinking_config_from_anthropic(request: AnthropicMessagesRequest) ->
         ThinkingConfig(enabled=True, budget_tokens=8000)
     """
     if not request.thinking:
-        # No thinking specified → use defaults
+        # No thinking specified — apply DEFAULT_EFFORT if configured
+        if DEFAULT_EFFORT:
+            budget = EFFORT_BUDGET_MAP[DEFAULT_EFFORT]
+            logger.debug(
+                f"No thinking param from client, applying DEFAULT_EFFORT='{DEFAULT_EFFORT}' "
+                f"(budget={budget})"
+            )
+            return ThinkingConfig(enabled=True, budget_tokens=budget)
         return ThinkingConfig(enabled=True, budget_tokens=None)
     
     if not isinstance(request.thinking, dict):
